@@ -1,3 +1,5 @@
+import base64
+import io
 import json
 from pathlib import Path
 
@@ -145,4 +147,8 @@ if submitted:
                "Fields marked \"not specified\" were filled with the most common value in the training data.")
     plt.figure()
     shap.plots.waterfall(explanation, max_display=10, show=False)
-    st.pyplot(plt.gcf(), clear_figure=True)
+    buffer = io.BytesIO()
+    plt.gcf().savefig(buffer, format="png", dpi=150, bbox_inches="tight", facecolor="white")
+    plt.close("all")
+    encoded = base64.b64encode(buffer.getvalue()).decode()
+    st.markdown(f'<img src="data:image/png;base64,{encoded}" style="width:100%">', unsafe_allow_html=True)
