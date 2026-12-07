@@ -1,0 +1,93 @@
+{
+  "decile_edges": [
+    0.00018904127355199308,
+    0.0002792971441522241,
+    0.0004180728574283422,
+    0.0006401162710972131,
+    0.0012562009505927563,
+    0.0033724418375641095,
+    0.011660640686750445,
+    0.09521476179361343,
+    0.8964331388473514
+  ],
+  "selected_features": [
+    "Seconds of Use",
+    "Frequency of use",
+    "Distinct Called Numbers",
+    "sec_per_call",
+    "sms_per_call",
+    "sec_per_month",
+    "numbers_per_call",
+    "Call Failure",
+    "Subscription Length",
+    "Age",
+    "Customer Value",
+    "Status_2",
+    "Complains"
+  ],
+  "test_pr_auc": 0.9633,
+  "input_ranges": {
+    "Call Failure": [
+      0.0,
+      36.0
+    ],
+    "Complains": [
+      0.0,
+      1.0
+    ],
+    "Subscription Length": [
+      3.0,
+      47.0
+    ],
+    "Charge Amount": [
+      0.0,
+      10.0
+    ],
+    "Seconds of Use": [
+      0.0,
+      17090.0
+    ],
+    "Frequency of use": [
+      0.0,
+      255.0
+    ],
+    "Frequency of SMS": [
+      0.0,
+      522.0
+    ],
+    "Distinct Called Numbers": [
+      0.0,
+      97.0
+    ],
+    "Tariff Plan": [
+      1.0,
+      2.0
+    ],
+    "Status": [
+      1.0,
+      2.0
+    ],
+    "Age": [
+      15.0,
+      55.0
+    ],
+    "Customer Value": [
+      0.0,
+      2165.28
+    ]
+  },
+  "input_medians": {
+    "Call Failure": 6.0,
+    "Complains": 0.0,
+    "Subscription Length": 35.0,
+    "Charge Amount": 0.0,
+    "Seconds of Use": 3042.0,
+    "Frequency of use": 54.0,
+    "Frequency of SMS": 21.0,
+    "Distinct Called Numbers": 21.0,
+    "Tariff Plan": 1.0,
+    "Status": 1.0,
+    "Age": 30.0,
+    "Customer Value": 228.56
+  }
+}
