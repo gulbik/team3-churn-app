@@ -24,9 +24,8 @@ NUMERIC_INPUTS = {
     "Customer Value": "Customer value",
 }
 AGE_GROUPS = [15, 25, 30, 45, 55]
-UNKNOWN = "Not specified"
-COMPLAINS = {UNKNOWN: np.nan, "No": 0, "Yes": 1}
-STATUS = {UNKNOWN: np.nan, "Active": 1, "Non-active": 2}
+COMPLAINS = {"No": 0, "Yes": 1}
+STATUS = {"Active": 1, "Non-active": 2}
 UNUSED_BY_MODEL = ["Tariff Plan", "Charge Amount"]
 
 READABLE_NAMES = {
@@ -57,21 +56,11 @@ def risk_decile(probability, edges):
     return int(np.searchsorted(edges, probability, side="right")) + 1
 
 
-def decile_text(decile):
-    if decile == 1:
-        return "Among the 10% of customers with the lowest predicted risk."
-    if decile == 10:
-        return "Among the 10% of customers with the highest predicted risk."
-    return f"Higher predicted risk than about {(decile - 1) * 10}% of customers."
-
-
-def display_value(name, raw, entered):
+def display_value(name, raw):
     if name == "Status_2":
-        text = "Non-active" if raw["Status"] == 2 else "Active"
-        return text if not pd.isna(entered["Status"]) else f"{text} (not specified)"
+        return "Non-active" if raw["Status"] == 2 else "Active"
     if name == "Complains":
-        text = "Yes" if raw["Complains"] == 1 else "No"
-        return text if not pd.isna(entered["Complains"]) else f"{text} (not specified)"
+        return "Yes" if raw["Complains"] == 1 else "No"
     if name in ("sec_per_call", "sms_per_call", "sec_per_month", "numbers_per_call"):
         return f"{raw[name]:.1f}"
     if name == "Customer Value":
@@ -100,8 +89,8 @@ with st.form("customer"):
                                                  value=int(round(median)), step=1)
     values["Age"] = col2.selectbox("Age group (as recorded in the dataset)", AGE_GROUPS,
                                    index=AGE_GROUPS.index(30))
-    values["Complains"] = COMPLAINS[col1.selectbox("Complained (optional)", list(COMPLAINS))]
-    values["Status"] = STATUS[col2.selectbox("Status (optional)", list(STATUS))]
+    values["Complains"] = COMPLAINS[col1.selectbox("Complained", list(COMPLAINS))]
+    values["Status"] = STATUS[col2.selectbox("Status", list(STATUS))]
     submitted = st.form_submit_button("Predict")
 
 if submitted:
@@ -113,12 +102,9 @@ if submitted:
 
     transformed = pipe[:-1].transform(customer)
     explanation = explainer(transformed)[0]
-    imputers = pipe[1].named_transformers_
-    filled = customer.fillna({"Complains": imputers["flag"].statistics_[0],
-                              "Status": imputers["binary"][0].statistics_[1]})
-    raw = add_ratios(filled).iloc[0]
+    raw = add_ratios(customer).iloc[0]
     names = [READABLE_NAMES[n] for n in transformed.columns]
-    shown = [display_value(n, raw, values) for n in transformed.columns]
+    shown = [display_value(n, raw) for n in transformed.columns]
     explanation.feature_names = names
     explanation.display_data = np.array(shown, dtype=object)
     base_probability = 1 / (1 + np.exp(-float(explanation.base_values)))
@@ -127,10 +113,13 @@ if submitted:
     c1, c2 = st.columns(2)
     c1.metric("Churn probability", f"{probability:.1%}")
     c2.metric("Risk group", f"{decile} of 10")
-    st.write(f"The model estimates a **{probability:.1%}** chance that this customer leaves. "
-             f"Risk group {decile} of 10: {decile_text(decile)}")
-    st.caption("For comparison, 15.7% of customers in the data left. Most customers who stay receive very low "
-               "predictions, so a probability of a few percent can still fall into a middle risk group.")
+    group_rate = meta["decile_churn_rate"][decile - 1]
+    st.write(f"The model estimates a **{probability:.1%}** chance that this customer leaves.")
+    st.write(f"**Risk group {decile} of 10.** In the training data, **{group_rate:.1%}** of customers "
+             f"in this group left.")
+    st.caption("Training customers were ranked by predicted risk and split into 10 equal groups of about 250 "
+               "customers: group 1 has the lowest risk, group 10 the highest. The share of customers who left "
+               "in each group is computed from cross-validated predictions.")
 
     order = np.argsort(-np.abs(explanation.values))
     up = [f"{names[i]} = {shown[i]}" for i in order if explanation.values[i] > 0][:3]
@@ -140,11 +129,11 @@ if submitted:
         st.write("**Raise the risk:** " + "; ".join(up))
     if down:
         st.write("**Lower the risk:** " + "; ".join(down))
-    st.caption(f"Read the chart from the bottom up. It starts from the model's baseline E[f(X)] "
-               f"(about {base_probability:.0%} churn risk); each bar adds "
-               "(red) or subtracts (blue) the effect of one factor, and the top value f(x) is this customer's score. "
-               "Bar lengths are on the log-odds scale, not in percentage points. "
-               "Fields marked \"not specified\" were filled with the most common value in the training data.")
+    st.caption(f"**How to read the chart.** The bottom value, E[f(X)], is the score of an average customer "
+               f"(about {base_probability:.0%} chance of leaving). Each bar is one factor of this customer: red bars "
+               "push the risk up, blue bars push it down. The top value, f(x), is this customer's final score. "
+               "The numbers on the left are this customer's values. Scores are on the log-odds scale, so bar "
+               "lengths are not percentage points.")
     plt.figure()
     shap.plots.waterfall(explanation, max_display=10, show=False)
     buffer = io.BytesIO()

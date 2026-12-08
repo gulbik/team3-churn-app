@@ -54,11 +54,14 @@ test_pr_auc = average_precision_score(y_test, pipe.predict_proba(X_test)[:, 1])
 cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED)
 oof = cross_val_predict(make_pipe(), X_train, y_train, groups=g_train, cv=cv, method="predict_proba")[:, 1]
 decile_edges = np.quantile(oof, np.linspace(0.1, 0.9, 9)).tolist()
+oof_decile = np.searchsorted(decile_edges, oof, side="right") + 1
+decile_churn_rate = [float(y_train.values[oof_decile == d].mean()) for d in range(1, 11)]
 
 OUT.mkdir(exist_ok=True)
 joblib.dump(pipe, OUT / "churn_pipeline.joblib")
 meta = {
     "decile_edges": decile_edges,
+    "decile_churn_rate": decile_churn_rate,
     "selected_features": list(pipe[-2].get_feature_names_out()),
     "test_pr_auc": round(float(test_pr_auc), 4),
     "input_ranges": {c: [float(X[c].min()), float(X[c].max())] for c in INPUT_COLUMNS},
@@ -68,3 +71,5 @@ meta = {
 print("test PR-AUC:", meta["test_pr_auc"])
 print("selected features:", len(meta["selected_features"]), meta["selected_features"])
 print("decile edges:", np.round(decile_edges, 4))
+print("customers per decile:", np.bincount(oof_decile, minlength=11)[1:].tolist())
+print("churn rate per decile:", np.round(decile_churn_rate, 3).tolist())
