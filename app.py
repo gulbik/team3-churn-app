@@ -48,8 +48,7 @@ READABLE_NAMES = {
 @st.cache_resource
 def load_model():
     pipe = joblib.load(MODEL_DIR / "churn_pipeline.joblib")
-    meta = json.loads((MODEL_DIR / "meta.json").read_text())
-    return pipe, meta, shap.TreeExplainer(pipe[-1])
+    return pipe, shap.TreeExplainer(pipe[-1])
 
 
 def risk_decile(probability, edges):
@@ -69,7 +68,8 @@ def display_value(name, raw):
 
 
 st.set_page_config(page_title="Churn risk", layout="centered")
-pipe, meta, explainer = load_model()
+pipe, explainer = load_model()
+meta = json.loads((MODEL_DIR / "meta.json").read_text())
 
 st.title("Customer churn risk")
 st.caption("XGBoost model trained on the Iranian Churn dataset (Team 3).")
