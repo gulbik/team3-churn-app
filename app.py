@@ -27,6 +27,15 @@ AGE_GROUPS = [15, 25, 30, 45, 55]
 COMPLAINS = {"No": 0, "Yes": 1}
 STATUS = {"Active": 1, "Non-active": 2}
 UNUSED_BY_MODEL = ["Tariff Plan", "Charge Amount"]
+DEFAULT_CUSTOMER = {
+    "Call Failure": 11,
+    "Subscription Length": 36,
+    "Seconds of Use": 2513,
+    "Frequency of use": 47,
+    "Frequency of SMS": 36,
+    "Distinct Called Numbers": 31,
+    "Customer Value": 246.4,
+}
 
 READABLE_NAMES = {
     "Seconds of Use": "Total seconds of calls",
@@ -79,18 +88,20 @@ with st.form("customer"):
     values = {}
     for i, (column, label) in enumerate(NUMERIC_INPUTS.items()):
         high = meta["input_ranges"][column][1]
-        median = meta["input_medians"][column]
+        default = DEFAULT_CUSTOMER[column]
         target = col1 if i % 2 == 0 else col2
         if column == "Customer Value":
             values[column] = target.number_input(label, min_value=0.0, max_value=float(high) * 2,
-                                                 value=float(median), step=1.0, format="%.2f")
+                                                 value=float(default), step=1.0, format="%.2f")
         else:
             values[column] = target.number_input(label, min_value=0, max_value=int(high) * 2,
-                                                 value=int(round(median)), step=1)
+                                                 value=int(default), step=1)
     values["Age"] = col2.selectbox("Age group (as recorded in the dataset)", AGE_GROUPS,
                                    index=AGE_GROUPS.index(30))
-    values["Complains"] = COMPLAINS[col1.selectbox("Complained", list(COMPLAINS))]
-    values["Status"] = STATUS[col2.selectbox("Status", list(STATUS))]
+    values["Complains"] = COMPLAINS[col1.selectbox("Complained", list(COMPLAINS),
+                                                   index=list(COMPLAINS).index("Yes"))]
+    values["Status"] = STATUS[col2.selectbox("Status", list(STATUS),
+                                             index=list(STATUS).index("Non-active"))]
     submitted = st.form_submit_button("Predict")
 
 if submitted:
